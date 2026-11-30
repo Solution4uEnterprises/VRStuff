@@ -205,6 +205,7 @@ footer { margin-top: 40px; color: var(--muted); font-family: var(--hand); font-s
     <pattern id="plaid" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#f1ece2"/><rect y="0" width="24" height="9" fill="#2b2d3a" opacity=".85"/><rect x="0" width="9" height="24" fill="#2b2d3a" opacity=".7"/><rect y="14" width="24" height="2" fill="#8a3a2a"/><rect x="14" width="2" height="24" fill="#8a3a2a"/></pattern>
     <pattern id="knit" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#1f5a4a"/><path d="M0 2 L2 6 L4 2 L6 6 L8 2" fill="none" stroke="#174a3c" stroke-width="1"/></pattern>
     <pattern id="stripeLav" width="10" height="14" patternUnits="userSpaceOnUse"><rect width="10" height="14" fill="#1c1b20"/><rect y="7" width="10" height="7" fill="#c9b3ec"/></pattern>
+    <pattern id="stripeSweater" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#f6f0d8"/><rect y="3" width="16" height="3.5" fill="#9cc6e6"/><rect y="11" width="16" height="2" fill="#cfa548"/></pattern>
     <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="3" seed="1"/><feColorMatrix type="saturate" values="0"/></filter>
   </defs>
 </svg>
@@ -247,11 +248,11 @@ const ARMS = { // right-side positions (left mirrors x)
   up: { e: [62, -182], h: [64, -222] }, shrug: { e: [66, -116], h: [90, -140] },
   star: { e: [84, -170], h: [120, -194] }, write: { e: [56, -104], h: [26, -122] }
 };
-function sarahArm(sx, preset, sleeve = C.cardigan) {
+function sarahArm(sx, preset, sleeve = C.cardigan, warm = C.warmer) {
   const a = ARMS[preset] || ARMS.down;
   const sh = [38 * sx, -146], e = [a.e[0] * sx, a.e[1]], h = [a.h[0] * sx, a.h[1]];
   const m = [e[0] + (h[0] - e[0]) * .45, e[1] + (h[1] - e[1]) * .45];
-  return limb([sh, e, h], 14, sleeve) + L(`M${m.join(' ')} L${h.join(' ')}`, 13, C.warmer)
+  return limb([sh, e, h], 14, sleeve) + L(`M${m.join(' ')} L${h.join(' ')}`, 13, warm)
     + L(`M${(m[0] * .6 + h[0] * .4)} ${(m[1] * .6 + h[1] * .4)} l0.1 0.1`, 13, '#a9a4b6')
     + `<circle cx="${h[0]}" cy="${h[1]}" r="8" fill="${C.skin}" ${INK} stroke-width="2.5"/>`;
 }
@@ -348,12 +349,14 @@ function sarahBrows(f) {
    flannel: plaid flannel + maroon pants + socks (the chalk-outline photo); sweater: oversized forest-green sweater over a cream turtleneck
    + fingerless gloves + black pants (the reindeer-antlers dinner); cosplay: black hoodie with a battery logo, purple wig, white visor,
    black leggings, lavender/black striped leg warmers (her Halloween cosplay); winter: puffy blue coat, red scarf, grey beanie, jeans, boots;
+   stripes: oversized cream sweater with sky-blue and mustard stripes, brown pants, black fingerless gloves (the cat-tree living-room photo);
    tee: plain lavender graphic tee + jeans + sneakers. The morning strips may add new entries here (keep them modest and age-appropriate). */
 const OUTFITS = {
   flannel: { top: 'url(#plaid)', sleeve: '#3a3b48', pants: '#6e1a2e', shoe: 'sock' },
   sweater: { top: 'url(#knit)', sleeve: '#1f5a4a', collar: '#efe6d6', pants: '#2b2a30', shoe: '#1d1b22', cuff: '#4a3a2e' },
   cosplay: { top: '#17161b', sleeve: '#17161b', pants: '#17161b', shoe: '#17161b', legwarmers: true, logo: true, wig: '#6a3fd0', visor: true },
   winter: { top: '#3f6e8c', sleeve: '#3f6e8c', puffy: true, scarf: '#c43b3b', beanie: '#6b6b72', pants: '#3d5f94', shoe: '#5a3a26' },
+  stripes: { top: 'url(#stripeSweater)', sleeve: '#efe6c8', pants: '#4a3326', shoe: 'sock', gloves: '#1c1b20' },
   tee: { top: '#b9a6e6', sleeve: '#b9a6e6', shortSleeve: true, pants: '#3d5f94', shoe: 'sneaker', star: true }
 };
 function sarah({ x = 0, y = 0, s = 1, flip = false, arms = 'down', face = 'neutral', legs = 'stand', look = 0, hold = '', backpack = false,
@@ -406,7 +409,8 @@ function sarah({ x = 0, y = 0, s = 1, flip = false, arms = 'down', face = 'neutr
     b += shade('M-11 -158 L11 -158 L4 -140 L-4 -140 Z') + shade('M14 -158 L28 -158 Q42 -158 40 -148 L42 -70 L30 -70 Z');
   }
   if (backpack) b += L('M-26 -156 L-22 -72 M26 -156 L22 -72', 6, '#2c4f66');
-  b += sarahArm(-1, la, sleeve) + sarahArm(1, ra, sleeve);
+  const warm = O && O.gloves ? O.gloves : C.warmer;
+  b += sarahArm(-1, la, sleeve, warm) + sarahArm(1, ra, sleeve, warm);
   if (hold === 'ball') b += ball(0, -122, 15);
   if (hold === 'basket' || hold === 'eggs') { const hp = ARMS[ra] || ARMS.down; b += eggBasket(hp.h[0], hp.h[1] + 4, hold === 'eggs' ? 4 : 0); }
   if (hold === 'laser') { const hp = ARMS[ra] || ARMS.down; b += G(`translate(${hp.h[0]} ${hp.h[1]}) rotate(${ra === 'point' ? 0 : 60})`, R(-2, -4, 22, 7, '#2b2a30', 3, 1.5) + `<circle cx="21" cy="-0.5" r="2" fill="#ff2d4a"/>`); }
@@ -522,7 +526,7 @@ function paw(x, y, r = 11, beans = false, rot = 0) {
 function ball(x, y, r = 14) {
   return `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.ball}" ${INK} stroke-width="2.5"/>` + E(x - r * .35, y - r * .4, r * .28, r * .18, '#ffb08f', 0);
 }
-/** Tammy. Origin = floor under her. pose: sit | loaf | back | walk | noodle (stretched flat, ~280 wide; len > 1 stretches her body further, head stays put). face: neutral|wide|smug|plot|sleep|happy|shock. phones: wearing Sarah's headphones. */
+/** Tammy. Origin = floor under her. pose: sit | loaf | back | walk | lounge (lying on her side, head up; raise: true lifts a lazy batting paw) | noodle (stretched flat, ~280 wide; len > 1 stretches her body further, head stays put). face: neutral|wide|smug|plot|sleep|happy|shock. phones: wearing Sarah's headphones. */
 function tammy({ x = 0, y = 0, s = 1, flip = false, pose = 'sit', face = 'neutral', raise = false, ballOnHead = false, phones = false, hat = false, boots = false, len = 1 } = {}) {
   let g = '';
   const hs = CUR.catHead || CUR.head || 1, bs = CUR.catBody || 1, hsc = hs === 1 ? '' : ` scale(${hs})`;
@@ -563,6 +567,17 @@ function tammy({ x = 0, y = 0, s = 1, flip = false, pose = 'sit', face = 'neutra
     g += E(40, -50, 14, 17, C.catW, 0);
     g += L('M44 -82 Q54 -72 62 -80', 6, C.collar) + collarTag(54, -72, .75);
     g += G('translate(58 -96) scale(.86)' + hsc, catHead(face, phones, hat));
+  }
+  if (pose === 'lounge') { // lying on her side on the rug, propped on one elbow, head up; bat: one front paw lazily raised (minimum-effort hunting)
+    g += L('M70 -16 C110 -10 140 -6 170 4', 19) + L('M70 -16 C110 -10 140 -6 170 4', 13, C.cat);
+    g += limb([[50, -22], [96, -6]], 16, C.cat) + paw(104, -5, 11) + limb([[40, -14], [78, 2]], 15, C.cat) + paw(86, 2, 10);
+    g += P('M-46 -40 C-50 -72 20 -80 60 -56 C84 -42 80 -10 50 -6 C10 -2 -44 -6 -46 -40 Z', C.cat);
+    g += Pn('M-40 -24 C-20 -10 20 -10 40 -18 C30 -8 0 -6 -20 -8 C-34 -10 -40 -16 -40 -24 Z', C.catW);
+    g += shade('M-40 -20 C-10 -8 40 -8 70 -20 C60 -8 20 -2 -10 -4 C-30 -6 -40 -12 -40 -20 Z') + soft(10, -40, 60, 34);
+    g += limb([[-30, -36], [-58, -10]], 14, C.catW) + paw(-64, -6, 11);
+    g += G('translate(-26 -72) rotate(-6) scale(.9)' + hsc, catHead(face, phones, hat));
+    g += L('M-52 -46 Q-28 -36 -4 -46', 6, C.collar) + collarTag(-28, -38, .7);
+    g += raise ? limb([[-40, -36], [-70, -58], [-86, -56]], 14, C.catW) + paw(-94, -56, 11, true, -70) : limb([[-18, -34], [-48, -14]], 14, C.catW) + paw(-54, -10, 11);
   }
   if (pose === 'noodle') { // stretched out flat on her belly, head left, back legs straight out behind (the window-perch sunbathe)
     const dx = (len - 1) * 186, hx = dx / 2;
@@ -727,6 +742,15 @@ const SCENES = {
     return s;
   }
 };
+/** The tall beige carpeted cat tree with cubbies and platforms. Base centre at (x, y). */
+function catTree(x, y, s = 1) {
+  const cr = '#e4dccb', dk = '#cfc4ad';
+  let g = R(-52, -14, 104, 14, cr, 4, 2.4) + R(-26, -120, 14, 106, '#a99a86', 2, 2) + R(14, -120, 14, 106, '#a99a86', 2, 2);
+  for (let i = 0; i < 6; i++) g += L(`M-26 ${-110 + i * 16} l14 -4 M14 ${-110 + i * 16} l14 -4`, 1.2, '#857766');
+  g += R(-56, -132, 112, 14, cr, 5, 2.4) + R(-44, -200, 88, 68, cr, 10, 2.4) + E(0, -164, 22, 24, '#6b604f', 2) + R(-56, -212, 112, 14, cr, 5, 2.4);
+  g += R(-8, -300, 16, 88, '#a99a86', 2, 2) + R(-46, -312, 92, 14, cr, 6, 2.4) + E(0, -322, 40, 12, dk, 2.2) + L('M-30 -298 L-30 -250', 1.6) + `<circle cx="-30" cy="-246" r="6" fill="#f2c230" ${INK} stroke-width="1.6"/>`;
+  return G(`translate(${x} ${y}) scale(${s})`, g);
+}
 /** Laser-pointer dot (Tammy's nemesis). */
 const laserDot = (x, y) => `<circle cx="${x}" cy="${y}" r="13" fill="#ff2d4a" opacity=".18"/><circle cx="${x}" cy="${y}" r="5" fill="#ff2d4a"/><circle cx="${x - 1.5}" cy="${y - 1.5}" r="1.8" fill="#fff" opacity=".8"/>`;
 /** The beige recliner couch with dark leather base, left edge at x, floor at y. */
