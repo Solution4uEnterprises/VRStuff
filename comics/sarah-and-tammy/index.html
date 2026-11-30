@@ -84,7 +84,7 @@ footer { margin-top: 40px; color: var(--muted); font-family: var(--hand); font-s
   <main id="strips"></main>
   <section class="tryouts" aria-labelledby="try-h">
     <h2 id="try-h">Style Tryouts</h2>
-    <p>The same panel drawn in each look, based on the cartoon styles you picked out. Each morning's strip tries one until we settle on a favorite.</p>
+    <p>The same panel drawn in each look, from simple cartoon to the more realistic Painted Realism and Graphic Novel. Each morning's strip tries one until we settle on a favorite.</p>
     <div class="try-grid" id="tryout-grid"></div>
   </section>
   <section class="cast" aria-labelledby="cast-h">
@@ -186,6 +186,22 @@ footer { margin-top: 40px; color: var(--muted); font-family: var(--hand); font-s
       <feDisplacementMap in="SourceGraphic" in2="n" scale="2.5" xChannelSelector="R" yChannelSelector="G" result="d"/>
       <feColorMatrix in="d" type="matrix" values="0.55 0.45 0.1 0 0.06  0.32 0.5 0.1 0 0.03  0.25 0.35 0.15 0 0.02  0 0 0 1 0"/>
     </filter>
+    <!-- realistic looks -->
+    <filter id="softsh" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter>
+    <filter id="lk-paint" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="8" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feGaussianBlur in="d" stdDeviation="0.9" result="b"/>
+      <feComposite in="d" in2="b" operator="arithmetic" k2=".45" k3=".55" result="m"/>
+      <feColorMatrix in="m" type="saturate" values="0.88"/>
+    </filter>
+    <filter id="lk-novel" x="0" y="0" width="100%" height="100%">
+      <feColorMatrix type="saturate" values="0.7" result="s"/>
+      <feComponentTransfer in="s"><feFuncR type="linear" slope="1.22" intercept="-0.1"/><feFuncG type="linear" slope="1.22" intercept="-0.1"/><feFuncB type="linear" slope="1.18" intercept="-0.08"/></feComponentTransfer>
+    </filter>
+    <radialGradient id="amberIris" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="#f6d27a"/><stop offset=".7" stop-color="#d99a2b"/><stop offset="1" stop-color="#8a5a16"/></radialGradient>
+    <radialGradient id="hazelIris" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="#a5845a"/><stop offset=".75" stop-color="#6b4a2f"/><stop offset="1" stop-color="#3e2a1a"/></radialGradient>
+    <linearGradient id="hairSheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a2f1f"/><stop offset=".45" stop-color="#7b5238"/><stop offset=".6" stop-color="#5a3a27"/><stop offset="1" stop-color="#3e271a"/></linearGradient>
     <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="3" seed="1"/><feColorMatrix type="saturate" values="0"/></filter>
   </defs>
 </svg>
@@ -215,6 +231,7 @@ const G = (t, inner, extra = '') => `<g transform="${t}" ${extra}>${inner}</g>`;
 const limb = (pts, w, col) => { const d = 'M' + pts.map(p => p.join(' ')).join(' L'); return `<path d="${d}" fill="none" stroke="${C.ink}" stroke-width="${w + 6 * LW()}" stroke-linecap="round" stroke-linejoin="round"/>` + L(d, w, col); };
 /* Style-aware shading. Modes: cel (flat shadow shapes), hatch (cross-hatching), soft (3D-ish gradients). */
 const shade = d => { const m = typeof CUR !== 'undefined' && CUR.shade; if (!m || m === 'soft') return '';
+  if (m === 'paint') return Pn(d, CUR.shadeCol || 'rgba(70,35,55,.30)', 'filter="url(#softsh)"');
   return m === 'hatch' ? Pn(d, 'url(#hatch)', 'opacity=".42"') : Pn(d, CUR.shadeCol || 'rgba(60,30,80,.24)'); };
 const soft = (cx, cy, rx, ry) => (typeof CUR !== 'undefined' && CUR.shade === 'soft') ? E(cx, cy, rx, ry, 'url(#ball3d)', 0) : '';
 function rng(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
@@ -242,7 +259,42 @@ const SARAH_FACES = {
   smirk: { b: 'n', e: 'half', m: 'smirk' }, dead: { b: 'n', e: 'closed', m: 'tongue' },
   determined: { b: 'angry', e: 'dot', m: 'smirk' }, thinking: { b: 'skep', e: 'dot', m: 'hmm', look: -3 }
 };
+/* Realistic face (CUR.real): almond eyes with lids and hazel irises, a drawn nose and lips. Same expression names as the cartoon face. */
+function sarahFaceReal(name, look = 0) {
+  const f = SARAH_FACES[name] || SARAH_FACES.neutral; look = f.look ?? look;
+  let s = '';
+  for (const ex of [-18, 18]) {
+    const x = ex + look * .7, open = f.e === 'wide' ? 1.35 : f.e === 'half' ? .55 : 1;
+    if (['happy', 'closed'].includes(f.e)) {
+      s += L(f.e === 'happy' ? `M${ex - 10} -199 Q${ex} -206 ${ex + 10} -199` : `M${ex - 10} -201 Q${ex} -195 ${ex + 10} -201`, 2.4, '#3a2a26')
+        + L(`M${ex - 9} -197 Q${ex} -193 ${ex + 9} -197`, 1, 'rgba(120,70,60,.5)');
+      continue;
+    }
+    const top = -200 - 6 * open, bot = -198 + 3.5 * Math.min(open, 1.1);
+    s += Pn(`M${ex - 11} -199 Q${ex} ${top - 2} ${ex + 11} -199 Q${ex} ${bot + 1} ${ex - 11} -199 Z`, '#fbf6f2');
+    s += `<clipPath id="ey${ex}${name}"><path d="M${ex - 11} -199 Q${ex} ${top - 2} ${ex + 11} -199 Q${ex} ${bot + 1} ${ex - 11} -199 Z"/></clipPath>`;
+    s += `<g clip-path="url(#ey${ex}${name})"><circle cx="${x}" cy="-199" r="5.4" fill="url(#hazelIris)"/><circle cx="${x}" cy="-199" r="2.4" fill="#141014"/><circle cx="${x + 1.8}" cy="-201" r="1.3" fill="#fff"/></g>`;
+    s += L(`M${ex - 11.5} -199 Q${ex} ${top - 2.5} ${ex + 11.5} -199.5`, 2.4, '#2a1d1c') + L(`M${ex + 9} -201 l3.5 -2`, 1.6, '#2a1d1c');
+    s += L(`M${ex - 9} -198 Q${ex} ${bot + 1.5} ${ex + 9} -198`, .9, 'rgba(110,60,55,.55)') + L(`M${ex - 9} ${top - 4} Q${ex} ${top - 8} ${ex + 9} ${top - 4}`, .9, 'rgba(110,60,55,.4)');
+  }
+  s += L('M2 -194 Q7 -182 3 -178', 1.4, 'rgba(120,70,55,.75)') + L('M-5 -178.5 Q-1 -176 3 -178', 1.4, 'rgba(120,70,55,.75)') + Pn('M-4 -178 Q-1 -177 1 -178 Q-1 -179.5 -4 -178 Z', 'rgba(90,40,40,.5)');
+  const lip = '#c98580', ln = '#8a4b4b';
+  s += {
+    neutral: Pn('M-9 -168 Q-4 -170.5 0 -169 Q4 -170.5 9 -168 Q4 -167 0 -167.5 Q-4 -167 -9 -168 Z', lip) + Pn('M-8 -167.5 Q0 -162 8 -167.5 Q0 -166.5 -8 -167.5 Z', '#d99a94') + L('M-9 -168 Q0 -167 9 -168', 1.1, ln),
+    smile: Pn('M-11 -170 Q0 -160 11 -170 Q0 -165 -11 -170 Z', lip) + L('M-11 -170 Q0 -165 11 -170', 1.2, ln) + Pn('M-8 -168 Q0 -165.5 8 -168 Q0 -167 -8 -168 Z', '#fff'),
+    grin: Pn('M-12 -171 Q0 -156 12 -171 Q0 -168 -12 -171 Z', '#6e2e33') + Pn('M-10 -170 Q0 -167.5 10 -170 Q0 -166 -10 -170 Z', '#fff') + L('M-12 -171 Q0 -156 12 -171', 1.3, ln),
+    flat: L('M-8 -168 L8 -168', 1.4, ln) + Pn('M-7 -167.5 Q0 -164 7 -167.5 Z', '#d99a94'),
+    side: L('M-6 -168 L9 -170', 1.4, ln) + Pn('M-5 -167.5 Q2 -164.5 8 -169 Z', '#d99a94'),
+    smirk: L('M-8 -168 Q2 -167.5 10 -172', 1.4, ln) + Pn('M-7 -167.5 Q2 -164.5 9 -170 Z', '#d99a94'),
+    o: E(0, -167, 4, 5, '#6e2e33', 1.2),
+    hmm: L('M-8 -168 Q-3 -170 1 -168 Q5 -166 9 -168', 1.4, ln),
+    tongue: L('M-9 -169 Q0 -166 9 -169', 1.4, ln) + E(4, -164, 4, 5, '#e58a98', 1)
+  }[f.m] || '';
+  s += E(-27, -182, 9, 5, '#f0a0a0', 0, `opacity="${f.blush ? .35 : .16}" filter="url(#softsh)"`) + E(27, -182, 9, 5, '#f0a0a0', 0, `opacity="${f.blush ? .35 : .16}" filter="url(#softsh)"`);
+  return s;
+}
 function sarahFace(name, look = 0) {
+  if (CUR.real) return sarahFaceReal(name, look);
   const f = SARAH_FACES[name] || SARAH_FACES.neutral; look = f.look ?? look;
   let s = '';
   for (const ex of [-19, 19]) {
@@ -272,6 +324,10 @@ function sarahFace(name, look = 0) {
 }
 function sarahBrows(f) {
   const b = (SARAH_FACES[f] || SARAH_FACES.neutral).b;
+  if (CUR.real) {
+    const o = { n: [0, 0], up: [-6, -6], flat: [2, 2], skep: [2, -6], angry: [-3, 4] }[b] || [0, 0];
+    return [-1, 1].map((sx, i) => { const dy = o[i]; return Pn(`M${sx * 7} ${-216 + dy} Q${sx * 18} ${-222 + dy} ${sx * 29} ${-217 + dy} Q${sx * 18} ${-219.5 + dy} ${sx * 7} ${-213.5 + dy} Z`, '#4a3020'); }).join('');
+  }
   const d = {
     n: 'M-27 -219 Q-19 -223 -11 -219 M11 -219 Q19 -223 27 -219',
     up: 'M-27 -226 Q-19 -232 -11 -226 M11 -226 Q19 -232 27 -226',
@@ -332,17 +388,26 @@ function sarah({ x = 0, y = 0, s = 1, flip = false, arms = 'down', face = 'neutr
   b += soft(0, -114, 44, 46);
   g += G(`scale(${bw} ${bs})`, b);
   // head
-  let h = E(0, -205, 46, 48, C.skin);
-  h += shade('M-46 -216 C-36 -234 -18 -238 -8 -231 C2 -240 14 -240 20 -229 C30 -236 40 -230 46 -216 C30 -208 -30 -208 -46 -216 Z')
+  let h = CUR.real ? P('M-41 -212 C-42 -252 42 -252 41 -212 C41 -186 30 -164 0 -156 C-30 -164 -41 -186 -41 -212 Z', C.skin, 2)
+
+    : E(0, -205, 46, 48, C.skin);
+  h += (CUR.real ? shade('M-40 -232 C-30 -242 -12 -246 0 -246 C-14 -236 -30 -226 -38 -212 Z') + shade('M-14 -176 C-8 -168 8 -168 14 -176 C10 -160 -10 -160 -14 -176 Z') : shade('M-46 -216 C-36 -234 -18 -238 -8 -231 C2 -240 14 -240 20 -229 C30 -236 40 -230 46 -216 C30 -208 -30 -208 -46 -216 Z'))
     + shade('M28 -244 C52 -222 50 -180 22 -159 C40 -184 42 -216 28 -244 Z');
   h += sarahFace(face, look);
   if (glasses) h += `<circle cx="-19" cy="-200" r="${gr}" fill="rgba(255,255,255,.22)" stroke="${CUR.glassCol || C.glass}" stroke-width="${3.5 * (CUR.glassW || 1)}"/><circle cx="19" cy="-200" r="${gr}" fill="rgba(255,255,255,.22)" stroke="${CUR.glassCol || C.glass}" stroke-width="${3.5 * (CUR.glassW || 1)}"/>`
     + L(`M${-19 + gr} -202 Q0 -205 ${19 - gr} -202`, 3, CUR.glassCol || C.glass) + L(`M${-19 - gr} -203 L-46 -207 M${19 + gr} -203 L46 -207`, 3, CUR.glassCol || C.glass);
-  h += P('M-47 -214 C-50 -264 50 -264 47 -214 C40 -230 30 -236 20 -229 C12 -241 -2 -241 -8 -231 C-18 -241 -36 -236 -47 -214 Z', C.hair);
+  if (CUR.real) { // straight hair with a centre part, falling past the ears to the shoulders
+    h += P('M-46 -206 C-50 -262 50 -262 46 -206 C40 -232 18 -246 3 -248 C-12 -246 -40 -232 -46 -206 Z', 'url(#hairSheen)', 1.6);
+    h += P('M-46 -212 C-50 -244 -30 -250 -6 -248 C-26 -240 -38 -226 -40 -204 C-41 -184 -40 -164 -44 -142 L-56 -146 C-54 -170 -52 -192 -46 -212 Z', 'url(#hairSheen)', 1.6)
+      + P('M46 -212 C50 -244 30 -250 6 -248 C26 -240 38 -226 40 -204 C41 -184 40 -164 44 -142 L56 -146 C54 -170 52 -192 46 -212 Z', 'url(#hairSheen)', 1.6)
+      + L('M1 -250 L3 -246', 1.4, '#e6c2ae');
+  } else h += P('M-47 -214 C-50 -264 50 -264 47 -214 C40 -230 30 -236 20 -229 C12 -241 -2 -241 -8 -231 C-18 -241 -36 -236 -47 -214 Z', C.hair);
   h += shade('M14 -238 C30 -252 44 -240 47 -214 C40 -230 30 -236 20 -229 Z');
-  h += P('M-46 -220 C-56 -186 -54 -160 -44 -140 L-37 -142 C-44 -166 -44 -196 -40 -216 Z', C.hair) + P('M46 -220 C56 -186 54 -160 44 -140 L37 -142 C44 -166 44 -196 40 -216 Z', C.hair);
+  if (!CUR.real) h += P('M-46 -220 C-56 -186 -54 -160 -44 -140 L-37 -142 C-44 -166 -44 -196 -40 -216 Z', C.hair) + P('M46 -220 C56 -186 54 -160 44 -140 L37 -142 C44 -166 44 -196 40 -216 Z', C.hair);
+  if (CUR.real) h += L('M-34 -246 C-44 -226 -48 -200 -46 -168 M-24 -252 C-34 -236 -38 -224 -40 -214 M-8 -256 C-14 -246 -18 -238 -20 -230 M28 -250 C40 -232 48 -204 47 -168 M14 -255 C22 -246 26 -238 28 -230 M38 -244 C46 -228 50 -210 50 -186', 1.1, '#8a5e40')
+    + L('M-28 -252 C-40 -232 -46 -210 -46 -190 M20 -254 C34 -238 42 -220 44 -196', .9, '#3a2418');
   if (CUR.strands) h += L('M-30 -250 C-40 -230 -46 -205 -44 -170 M-12 -256 C-20 -240 -24 -236 -26 -232 M30 -248 C42 -230 48 -200 46 -168 M10 -256 C16 -246 18 -240 18 -234', 1.4, C.hairHi);
-  h += L('M-20 -252 C-8 -258 10 -258 22 -250', 3, C.hairHi);
+  if (!CUR.real) h += L('M-20 -252 C-8 -258 10 -258 22 -250', 3, C.hairHi);
   h += sarahBrows(face);
   if (headphones) h += L('M-50 -214 C-56 -282 56 -282 50 -214', 13) + L('M-50 -214 C-56 -282 56 -282 50 -214', 7, '#2b2a30')
     + R(-62, -230, 18, 34, '#2b2a30', 8) + R(44, -230, 18, 34, '#2b2a30', 8) + L('M-58 -222 L-58 -204 M58 -222 L58 -204', 2, '#55535c');
@@ -354,6 +419,19 @@ function sarah({ x = 0, y = 0, s = 1, flip = false, arms = 'down', face = 'neutr
 /* ---------------- TAMMY ---------------- */
 function catEyes(face) {
   let s = '';
+  if (CUR.real) {
+    for (const ex of [-15, 15]) {
+      if (['sleep', 'happy'].includes(face)) { s += L(face === 'sleep' ? `M${ex - 9} -5 Q${ex} 1 ${ex + 9} -6` : `M${ex - 9} -3 Q${ex} -10 ${ex + 9} -3`, 2.2, '#1c1a1e'); continue; }
+      const half = ['smug', 'plot'].includes(face), w = face === 'wide' || face === 'shock' ? 1.15 : 1;
+      const eye = `M${ex - 10 * w} -5 Q${ex - 2} ${-16 * w} ${ex + 10 * w} -7 Q${ex + 2} ${5 * w} ${ex - 10 * w} -5 Z`;
+      s += Pn(eye, 'url(#amberIris)') + `<path d="${eye}" fill="none" stroke="#1c1a1e" stroke-width="2.2"/>`;
+      const pw = face === 'wide' ? 5.5 : face === 'shock' ? 1.2 : face === 'plot' ? 1 : 2.2;
+      s += E(ex, -6, pw, 6.8 * w, '#120e10', 0) + `<circle cx="${ex + 3}" cy="-9.5" r="1.8" fill="#fff" opacity=".9"/>`;
+      if (half) s += Pn(`M${ex - 11} -5 Q${ex - 2} -18 ${ex + 11} -7 L${ex + 11} -6 Q${ex} -9 ${ex - 11} -4 Z`, C.cat) + L(`M${ex - 11} -4.5 Q${ex} -9.5 ${ex + 11} -6.5`, 2, '#1c1a1e');
+    }
+    if (face === 'plot') s += L('M-24 -21 L-8 -17 M8 -17 L24 -21', 1.6, '#3a3d45');
+    return s;
+  }
   for (const ex of [-16, 16]) {
     if (['sleep', 'happy'].includes(face)) {
       s += L(face === 'sleep' ? `M${ex - 8} -4 Q${ex} 3 ${ex + 8} -4` : `M${ex - 8} -2 Q${ex} -11 ${ex + 8} -2`, 3);
@@ -378,6 +456,12 @@ function catHead(face = 'neutral', phones = false, hat = false) {
   s += P('M-41 4 C-43 -26 -22 -35 0 -35 C22 -35 43 -26 41 4 C39 25 20 32 0 32 C-20 32 -39 25 -41 4 Z', C.cat);
   s += L('M-6 -33 L-4 -24 M0 -34 L0 -25 M6 -33 L4 -24', 2, C.catDk);
   s += shade('M41 4 C39 25 20 32 0 32 C-20 32 -39 25 -41 4 C-30 22 30 22 41 4 Z') + shade('M22 -33 C36 -28 43 -14 41 4 C36 -10 30 -24 22 -33 Z');
+  if (CUR.real) {
+    s += Pn('M-41 4 C-40 18 -26 28 -12 31 L-14 22 Z M41 4 C40 18 26 28 12 31 L14 22 Z', 'rgba(255,255,255,.18)');
+    const fr = rng(21); let fur = '';
+    for (let i = 0; i < 46; i++) { const a = fr() * 6.28, d = 10 + fr() * 28, fx = Math.cos(a) * d * 1.05, fy = Math.sin(a) * d * .8; fur += `M${fx.toFixed(1)} ${fy.toFixed(1)} l${(fx * .08).toFixed(1)} ${(-3 - fr() * 3).toFixed(1)} `; }
+    s += L(fur, .9, 'rgba(40,44,52,.45)') + L('M-30 -40 L-30 -20 M-26 -42 L-24 -24 M30 -40 L30 -20 M26 -42 L24 -24', .8, 'rgba(255,255,255,.55)');
+  }
   s += catEyes(face);
   s += E(0, 15, 10, 6.5, C.catW, 0); // her little white mustache
   s += P('M-5 5 L5 5 L0 10.5 Z', '#7d6266', 1.6);
@@ -778,7 +862,13 @@ Object.assign(STYLES, {
   simple: { name: 'Simple Line', note: 'Clean, minimal, dot eyes and flat color', lw: 1.25, head: 1.08, body: .95, font: 'Patrick Hand, cursive', cap: '#ffffff' },
   sheet: { name: 'Warm Sketch Sheet', note: 'Loose lines in a limited warm palette, like an animator’s model sheet', eyes: 'big', shade: 'cel', shadeCol: 'rgba(110,40,30,.18)', strands: 1, filter: 'lk-warm', paper: .1, font: 'Gochi Hand, Patrick Hand, cursive', cap: '#f7ead8' }
 });
-const TRYOUT_LOOKS = ['classic', 'webcomic', 'inky', 'chibi', 'greychibi', 'storybook', 'clay', 'simple', 'sheet'];
+/* Realistic looks: lifelike proportions (smaller head, longer body), realistic eyes, nose and lips,
+   soft painted shadows, fur texture, amber cat eyes with slit pupils. */
+Object.assign(STYLES, {
+  painted: { name: 'Painted Realism', note: 'Lifelike proportions and faces, soft painted shadows, barely any outline', real: 1, lw: .35, shade: 'paint', head: .64, body: 1.42, bodyW: .86, catHead: .82, filter: 'lk-paint', paper: .12, font: 'Patrick Hand, cursive', cap: '#f6efe2' },
+  novel: { name: 'Graphic Novel', note: 'Realistic figures with confident ink lines, deep shadows and a muted, moody palette', real: 1, lw: 1.05, shade: 'paint', shadeCol: 'rgba(30,20,40,.45)', head: .66, body: 1.4, bodyW: .86, catHead: .84, filter: 'lk-novel', font: 'Special Elite, Courier New, monospace', cap: '#e9e4d8' }
+});
+const TRYOUT_LOOKS = ['classic', 'webcomic', 'inky', 'chibi', 'greychibi', 'storybook', 'clay', 'simple', 'sheet', 'painted', 'novel'];
 let CUR = STYLES.classic;
 function panel(alt, body, over = '') {
   panel.n = (panel.n || 0) + 1; const id = 'cp' + panel.n;
