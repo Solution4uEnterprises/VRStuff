@@ -409,8 +409,8 @@ function paw(x, y, r = 11, beans = false, rot = 0) {
 function ball(x, y, r = 14) {
   return `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.ball}" ${INK} stroke-width="2.5"/>` + E(x - r * .35, y - r * .4, r * .28, r * .18, '#ffb08f', 0);
 }
-/** Tammy. Origin = floor under her. pose: sit | loaf | back | walk | noodle (stretched flat, ~280 wide). face: neutral|wide|smug|plot|sleep|happy|shock. phones: wearing Sarah's headphones. */
-function tammy({ x = 0, y = 0, s = 1, flip = false, pose = 'sit', face = 'neutral', raise = false, ballOnHead = false, phones = false, hat = false, boots = false } = {}) {
+/** Tammy. Origin = floor under her. pose: sit | loaf | back | walk | noodle (stretched flat, ~280 wide; len > 1 stretches her body further, head stays put). face: neutral|wide|smug|plot|sleep|happy|shock. phones: wearing Sarah's headphones. */
+function tammy({ x = 0, y = 0, s = 1, flip = false, pose = 'sit', face = 'neutral', raise = false, ballOnHead = false, phones = false, hat = false, boots = false, len = 1 } = {}) {
   let g = '';
   const hs = CUR.catHead || CUR.head || 1, bs = CUR.catBody || 1, hsc = hs === 1 ? '' : ` scale(${hs})`;
   if (pose === 'sit') {
@@ -452,11 +452,12 @@ function tammy({ x = 0, y = 0, s = 1, flip = false, pose = 'sit', face = 'neutra
     g += G('translate(58 -96) scale(.86)' + hsc, catHead(face, phones, hat));
   }
   if (pose === 'noodle') { // stretched out flat on her belly, head left, back legs straight out behind (the window-perch sunbathe)
-    g += L('M120 -26 C150 -30 168 -22 178 -10', 17) + L('M120 -26 C150 -30 168 -22 178 -10', 11, C.cat);
-    g += limb([[96, -18], [150, -14], [186, -18]], 14, C.cat) + paw(196, -18, 11, true, -90);
-    g += P('M-60 -30 C-60 -58 -20 -60 40 -56 C90 -54 126 -48 126 -26 C126 -8 90 -4 40 -6 C-20 -8 -60 -8 -60 -30 Z', C.cat);
-    g += shade('M-50 -14 C-10 -6 80 -4 120 -16 C110 -8 60 -2 0 -6 C-30 -8 -46 -10 -50 -14 Z');
-    g += L('M-20 -50 Q40 -60 100 -48', 2, C.catDk) + soft(30, -32, 90, 28);
+    const dx = (len - 1) * 186, hx = dx / 2;
+    g += L(`M${120 + dx} -26 C${150 + dx} -30 ${168 + dx} -22 ${178 + dx} -10`, 17) + L(`M${120 + dx} -26 C${150 + dx} -30 ${168 + dx} -22 ${178 + dx} -10`, 11, C.cat);
+    g += limb([[96 + dx, -18], [150 + dx, -14], [186 + dx, -18]], 14, C.cat) + paw(196 + dx, -18, 11, true, -90);
+    g += P(`M-60 -30 C-60 -58 -20 -60 ${40 + hx} -56 C${90 + dx} -54 ${126 + dx} -48 ${126 + dx} -26 C${126 + dx} -8 ${90 + dx} -4 ${40 + hx} -6 C-20 -8 -60 -8 -60 -30 Z`, C.cat);
+    g += shade(`M-50 -14 C-10 -6 ${80 + dx} -4 ${120 + dx} -16 C${110 + dx} -8 ${60 + dx} -2 ${hx} -6 C-30 -8 -46 -10 -50 -14 Z`);
+    g += L(`M-20 -50 Q${40 + hx} -60 ${100 + dx} -48`, 2, C.catDk) + soft(30 + hx, -32, 90 + hx, 28);
     g += G('translate(-82 -40) rotate(-6) scale(.86)' + hsc, catHead(face, phones, hat));
     g += paw(-74, -6, 11);
   }
@@ -577,6 +578,23 @@ const SCENES = {
     s += `<g opacity=".55">${Array.from({ length: 21 }, (_, i) => L(`M${i * 20} 190 L${i * 20} 260`, 1.2, '#5c5c5c')).join('')}${L('M0 200 L400 200 M0 225 L400 225 M0 250 L400 250', 1.2, '#5c5c5c')}</g>` + L('M0 190 L400 190', 3, '#7a6a52');
     return s;
   },
+  /* Living-room bay window in early winter (bare tree, snow on the lawns) over a floor. mood: 'day' (sunbeam on the perch) | 'floor' (afternoon sunbeam on the floor) | 'eve' (sunset, lamp on). */
+  window: (mood = 'day') => {
+    const eve = mood === 'eve';
+    let s = R(0, 0, 400, 420, eve ? '#c9bcd0' : '#e6e0d6', 0, 0) + R(0, 340, 400, 80, eve ? '#8a7f86' : '#a59a91', 0, 0) + L('M0 340 L400 340', 3);
+    for (let i = 0; i < 4; i++) s += L(`M0 ${360 + i * 18} L400 ${360 + i * 18}`, 1.5, 'rgba(0,0,0,.12)');
+    s += R(50, 30, 300, 200, eve ? '#e98a52' : '#b9d5ee', 4, 0) + (eve ? R(50, 30, 300, 80, '#7b5f9a', 0, 0) + R(50, 100, 300, 40, '#c4708a', 0, 0, 'opacity=".7"') : `<circle cx="290" cy="70" r="40" fill="url(#glow)"/><circle cx="290" cy="70" r="18" fill="#fff4c2"/>`);
+    s += P('M50 200 L50 172 L90 150 L130 172 L130 200 Z', eve ? '#5e5468' : '#9ba0a8', 2) + P('M240 200 L240 166 L290 138 L340 166 L340 200 Z', eve ? '#55495f' : '#8a8f98', 2);
+    s += R(50, 196, 300, 34, '#f4f6f8', 0, 0) + L('M60 198 Q120 188 180 198 Q260 190 340 198', 2, '#d7dde4');
+    s += L('M180 230 L176 120 M178 160 L150 120 M176 140 L204 96 M150 120 L138 108 M204 96 L214 80', 4, eve ? '#3a2f3a' : '#6b5a4a');
+    if (eve) s += R(158, 100, 6, 6, '#ffe7a8', 1, 0) + R(232, 182, 8, 8, '#ffe7a8', 1, 0) + R(76, 176, 8, 8, '#ffe7a8', 1, 0);
+    s += L('M200 30 L200 230 M50 130 L350 130', 5, '#f6f4ef') + R(50, 30, 300, 200, 'none', 4, 3) + R(40, 226, 320, 10, '#f6f4ef', 2, 2.5);
+    s += P('M18 18 C40 80 30 180 44 250 L4 250 L4 18 Z', '#9fb7c9', 2.4) + P('M382 18 C360 80 370 180 356 250 L396 250 L396 18 Z', '#9fb7c9', 2.4) + R(0, 10, 400, 10, '#7c6a5a', 3, 2);
+    if (mood === 'day') s += Pn('M60 40 L340 40 L400 270 L120 270 Z', 'rgba(255,228,140,.35)');
+    if (mood === 'floor') s += Pn('M60 40 L340 40 L470 420 L180 420 Z', 'rgba(255,228,140,.32)');
+    if (eve) s += `<circle cx="372" cy="250" r="110" fill="url(#glow)"/>` + L('M372 250 L372 340', 4) + P('M350 220 L394 220 L386 252 L358 252 Z', '#f6d58a');
+    return s;
+  },
   /* A carpeted bedroom mid-build: grey carpet, plain wall, assembly instructions on the floor. */
   bedroom: () => {
     let s = R(0, 0, 400, 420, '#e4e2e6', 0, 0) + R(0, 250, 400, 170, '#a9a6ab', 0, 0) + L('M0 250 L400 250', 3);
@@ -655,6 +673,12 @@ function bedFrame(x, y, w = 300, h = 120) {
   for (let i = 0; i < Math.floor(w / 22); i++) s += `<circle cx="${x + 12 + i * 22}" cy="${y - h + 8}" r="2.6" fill="#1d1c21"/>`;
   return s + L(`M${x + 8} ${y - h + 16} L${x + 8} ${y} M${x + w - 8} ${y - h + 16} L${x + w - 8} ${y}`, 6, '#5d6168');
 }
+/** Yellow tape measure: case centred at (x1, y), tape pulled out to x2. */
+function tapeMeasure(x1, y, x2) {
+  let s = R(x1 + 10, y - 4, x2 - x1 - 10, 9, '#f6d55c', 1, 1.6);
+  for (let t = x1 + 22; t < x2 - 4; t += 12) s += L(`M${t} ${y - 4} L${t} ${y + (t % 36 < 12 ? 3 : 0)}`, 1.2);
+  return s + R(x2 - 2, y - 9, 5, 18, '#9aa0a8', 1, 1.6) + R(x1 - 17, y - 17, 34, 34, '#f2c230', 9, 2.6) + `<circle cx="${x1}" cy="${y}" r="7" fill="#2b2a30"/>`;
+}
 const LEAF_COLS = ['#e8792b', '#d9452f', '#f2b134', '#b8542a', '#e35b2a', '#c9a227'];
 function leaf(x, y, sc = 1, rot = 0, col = '#e8792b') {
   return G(`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(0)}) scale(${sc.toFixed(2)})`,
@@ -699,6 +723,37 @@ function denWindow() {
   for (let i = 0; i < 12; i++) s += L(`M${282 + (i * 37) % 100} ${30 + (i * 23) % 90} l-4 12`, 1.6, '#e8eef4');
   return s + L('M330 22 L330 146 M272 84 L388 84', 4, '#f6f4ef') + R(272, 22, 116, 124, 'none', 4, 3);
 }
+/** Holiday string lights. bulb(): one bulb at (x,y) tilted rot; lit adds a glow. */
+const BULB_COLS = ['#e8453c', '#f2c230', '#3d9a62', '#3f8ee6', '#e46aa5'];
+function bulb(x, y, col, rot = 0, lit = false) {
+  return (lit ? `<circle cx="${x}" cy="${y}" r="14" fill="${col}" opacity=".28"/>` : '')
+    + G(`rotate(${rot.toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})`, R(x - 3, y - 10, 6, 5, '#1f4a2c', 1, 1.4) + E(x, y, 4.5, 6.5, col, 1.6) + E(x - 1.4, y - 2, 1.2, 2, '#fff', 0, 'opacity=".7"'));
+}
+/** A string of lights along a smooth path through pts; a bulb at every point after the first. */
+function lightString(pts, { lit = false, start = 0, w = 3 } = {}) {
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i++) { const [px, py] = pts[i - 1], [x, y] = pts[i]; d += ` Q${(px + x) / 2 + (y - py) * .25} ${(py + y) / 2 - (x - px) * .25} ${x} ${y}`; }
+  let s = L(d, w, '#1f4a2c');
+  for (let i = 1; i < pts.length; i++) { const [px, py] = pts[i - 1], [x, y] = pts[i]; s += bulb(x, y, BULB_COLS[(i + start) % BULB_COLS.length], Math.atan2(y - py, x - px) * 57.3 - 90 + (i % 2 ? 30 : -30), lit); }
+  return s;
+}
+/** A hopeless knot of string lights centred on (cx, cy), radius r. */
+function lightKnot(cx, cy, r, seed = 4) {
+  const rnd = rng(seed); let s = E(cx, cy, r * .8, r * .7, 'rgba(31,74,44,.25)', 0);
+  for (let i = 0; i < 14; i++) {
+    const a1 = rnd() * 6.28, a2 = a1 + 1.5 + rnd() * 2.5, r1 = r * (.4 + rnd() * .6), r2 = r * (.4 + rnd() * .6);
+    s += L(`M${cx + Math.cos(a1) * r1} ${cy + Math.sin(a1) * r1 * .85} Q${cx + (rnd() - .5) * r} ${cy + (rnd() - .5) * r} ${cx + Math.cos(a2) * r2} ${cy + Math.sin(a2) * r2 * .85}`, 2.6, '#1f4a2c');
+  }
+  for (let i = 0; i < 16; i++) { const a = rnd() * 6.28, d = r * Math.sqrt(rnd()) * .95; s += bulb(cx + Math.cos(a) * d, cy + Math.sin(a) * d * .85, BULB_COLS[i % 5], rnd() * 360); }
+  return s;
+}
+/** Cardboard storage box with a label. Left x, bottom y. */
+function storageBox(x, y, w, h, label) {
+  return R(x, y - h, w, h, '#c79a5b', 3) + P(`M${x} ${y - h} L${x + w * .2} ${y - h - 18} L${x + w * .5} ${y - h} Z M${x + w} ${y - h} L${x + w * .8} ${y - h - 18} L${x + w * .5} ${y - h} Z`, '#b3874e', 2.4)
+    + `<text x="${x + w / 2}" y="${y - h / 2 + 6}" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="16" fill="${C.ink}">${esc(label)}</text>`;
+}
+/** Wall outlet. */
+const outlet = (x, y) => R(x - 12, y - 18, 24, 36, '#f6f4ef', 3, 2.2) + R(x - 5, y - 11, 3, 7, C.ink, 1, 0) + R(x + 2, y - 11, 3, 7, C.ink, 1, 0) + R(x - 5, y + 4, 3, 7, C.ink, 1, 0) + R(x + 2, y + 4, 3, 7, C.ink, 1, 0);
 /* Art styles: each strip can carry style: '<key>'. A style re-treats the same drawings
    (filters, texture overlays, lettering) so different looks can be compared. */
 const STYLES = {
@@ -1083,6 +1138,209 @@ const STRIPS = [
           s += say(126, 14, 228, 'Fine. Puss in SOCKS. Very avant-garde.', [100, 148], { fs: 18 });
           s += say(300, 96, 164, 'I’ve been in costume since birth.', [272, 204], { thought: true, fs: 18 });
           s += caption(150, 380, 80, 'The End.', 16);
+          return s;
+        })())
+    ]
+  },
+  {
+    no: 9, date: '2026-11-26', title: 'Egg Custody', tag: 'Apart, then together', style: 'clay',
+    panels: [
+      () => panel('Thanksgiving morning in the neighbors’ chicken yard. Sarah, in her maroon hoodie, flares, red sneakers and headphones, carries her black wire egg basket with a few eggs. Three hens stare at her in alarm in front of the little red coop. Caption: Thanksgiving morning. Chicken-sitting, day 3. Sarah: Morning, ladies. Relax. Today I’m the only one NOT thinking about poultry.',
+        (() => {
+          let s = SCENES.coopyard() + coop(214, 332, .8);
+          s += chicken({ x: 258, y: 372, s: .95, col: 'buff', mood: 'shock', flip: true });
+          s += chicken({ x: 196, y: 404, s: 1, col: 'white', mood: 'shock', flip: true });
+          s += chicken({ x: 338, y: 410, s: 1.05, col: 'black', mood: 'shock', flip: true });
+          s += sarah({ x: 84, y: 408, s: .9, arms: ['down', 'down'], hold: 'eggs', face: 'smirk', look: 4, outfit: 'hoodie', hair: 'shoulder', glasses: false, headphones: true });
+          s += caption(14, 14, 372, 'Thanksgiving morning. Chicken-sitting, day 3.', 16);
+          s += say(244, 58, 280, 'Morning, ladies. Relax. Today I’m the only one NOT thinking about poultry.', [100, 164], { fs: 18 });
+          return s;
+        })()),
+      () => panel('Close-up inside the nest box. A big red hen, furious, sits puffed up on her straw nest with one egg peeking out beneath her. Sarah’s hand, in a maroon sleeve and grey arm warmer, reaches in from the left. Sarah, off-panel: Ma’am. I just need the egg. Hen: Not today. Not on THIS holiday. Caption: Egg #4: under armed guard.',
+        (() => {
+          let s = R(0, 0, 400, 420, '#9a6a40', 0, 0);
+          for (let i = 0; i < 6; i++) s += L(`M0 ${40 + i * 62} L400 ${46 + i * 62}`, 2, 'rgba(60,30,10,.35)');
+          s += E(330, 120, 26, 34, '#2a1a10', 2) ;
+          s += chicken({ x: 262, y: 424, s: 2.55, col: 'red', mood: 'mad', flip: true });
+          s += P('M80 420 C70 360 120 340 200 342 C300 340 380 350 400 380 L400 420 Z', '#d9bf72', 2.6);
+          const r = rng(31); for (let i = 0; i < 34; i++) { const x = 90 + r() * 310, y = 352 + r() * 60; s += L(`M${x.toFixed(0)} ${y.toFixed(0)} l${(r() * 22 - 11).toFixed(1)} -6`, 2, '#b0913f'); }
+          s += G('translate(176 356) scale(2.2) translate(-176 -356)', egg(176, 356, '#d9a777', -14));
+          s += limb([[-20, 312], [56, 296]], 30, C.hoodie) + limb([[40, 299], [84, 290]], 24, C.warmer) + `<circle cx="96" cy="288" r="16" fill="${C.skin}" ${INK} stroke-width="3"/>` + L('M100 276 l14 -2 M104 288 l14 0 M100 300 l12 3', 3);
+          s += caption(14, 14, 220, 'Egg #4: under armed guard.', 16);
+          s += say(130, 64, 230, 'Ma’am. I just need the egg.', [-4, 260], { fs: 18 });
+          s += say(290, 108, 190, 'Not today. Not on THIS holiday.', [102, 222], { fs: 18 });
+          return s;
+        })()),
+      () => panel('Back home in the kitchen. Sarah stands with her basket of eggs while Tammy, wide-eyed and suspicious, sniffs her sneakers. Sound effect: SNIFF SNIFF. Tammy thinks: You smell like BIRDS. How many birds. Names. NOW. Sarah: I was gone twenty minutes.',
+        SCENES.kitchen()
+        + sarah({ x: 104, y: 408, s: .9, arms: ['down', 'down'], hold: 'eggs', face: 'deadpan', look: 4, outfit: 'hoodie', hair: 'shoulder', glasses: false, headphones: true })
+        + tammy({ x: 236, y: 404, s: .82, pose: 'walk', face: 'shock', flip: true })
+        + sfx(306, 300, 'SNIFF SNIFF', { size: 28, rot: 6, fill: '#f2c230' })
+        + say(120, 14, 220, 'I was gone twenty minutes.', [100, 150], { fs: 18 })
+        + say(300, 110, 180, 'You smell like BIRDS. How many birds. Names. NOW.', [222, 262], { thought: true, fs: 17 })),
+      () => panel('Later in the kitchen. The three eggs sit safely in a bowl on the counter. Tammy has settled into Sarah’s wire egg basket on the floor like a nesting hen, puffed up and smug, an orange ball peeking out from under her. Sarah, deadpan, writes in her notebook. Sarah: Egg log, final count: three eggs. One ball. One cat. Tammy thinks: I’m sitting on it. That makes it an egg.',
+        (() => {
+          let s = SCENES.kitchen();
+          s += E(356, 222, 32, 12, '#e8eef4', 2.5) + egg(344, 212, '#f3e7d3') + egg(358, 208, '#d9a777') + egg(370, 213, '#fbf6ee') + P('M324 222 Q356 242 388 222 Z', '#cfd8e2', 2.5);
+          s += sarah({ x: 92, y: 408, s: .88, arms: ['hold', 'write'], hold: 'notebook', face: 'deadpan', look: 5, outfit: 'hoodie', hair: 'shoulder', glasses: false, headphones: true });
+          s += ball(258, 384, 13);
+          s += tammy({ x: 284, y: 382, s: .78, pose: 'loaf', face: 'smug' });
+          s += G('translate(286 256) scale(2.7)', eggBasket(0, 0, 0));
+          s += say(136, 14, 256, 'Egg log, final count: three eggs. One ball. One cat.', [100, 150], { fs: 18 });
+          s += say(296, 110, 196, 'I’m sitting on it. That makes it an egg.', [304, 262], { thought: true, fs: 17 });
+          return s;
+        })())
+    ]
+  },
+  {
+    no: 10, date: '2026-11-27', title: 'Some Assembly Required', tag: 'Together', style: 'simple',
+    panels: [
+      () => panel('The day after Thanksgiving, in a bedroom with grey carpet. Sarah, in her hoodie, cargo pants and headphones, holds a cordless drill and looks determined. Two flat-pack boxes labeled BED FRAME, 42 STEPS lean on the wall; Tammy sits on top of one, plotting. Caption: The day after Thanksgiving. Some assembly required. Sarah: Forty-two steps. One genius. Zero help needed. Tammy thinks: Every project needs a supervisor.',
+        (() => {
+          let s = SCENES.bedroom();
+          s += G('rotate(-4 300 330)', R(222, 214, 168, 122, '#c79a5b', 4) + L('M226 238 L386 238', 2) + `<text x="306" y="290" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="17" fill="${C.ink}">BED FRAME</text><text x="306" y="312" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="13" fill="${C.ink}">42 STEPS</text>`);
+          s += R(250, 330, 150, 44, '#b3874e', 3);
+          s += tammy({ x: 318, y: 214, s: .6, face: 'plot' });
+          s += drill(197, 300, .8);
+          s += sarah({ x: 100, y: 408, s: .9, arms: ['down', 'point'], face: 'determined', look: 4, outfit: 'cargo', hair: 'shoulder', glasses: false, headphones: true });
+          s += caption(14, 14, 372, 'The day after Thanksgiving. Some assembly required.', 16);
+          s += say(112, 60, 196, 'Forty-two steps. One genius. Zero help needed.', [98, 160], { fs: 18 });
+          s += say(310, 54, 152, 'Every project needs a supervisor.', [318, 122], { thought: true, fs: 17 });
+          return s;
+        })()),
+      () => panel('Step 19. The half-built bed frame stands on the carpet. Underneath it, in the shadow, two amber eyes, two white paws and a grey tail poke out. Sarah stands on the right with the drill, which goes BZZZT. Sarah: Step 19: attach rail B. Step 20: do NOT drill the tail. Tammy thinks, from under the frame: Supervising.',
+        (() => {
+          let s = SCENES.bedroom();
+          s += R(18, 356, 232, 48, 'rgba(30,25,40,.6)', 0, 0);
+          s += L('M40 396 C6 398 -2 372 14 352', 19) + L('M40 396 C6 398 -2 372 14 352', 13, C.cat);
+          s += paw(112, 398, 10) + paw(138, 398, 10);
+          s += E(160, 386, 6, 5, C.catEye, 1.5) + E(184, 386, 6, 5, C.catEye, 1.5) + E(160, 386, 1.2, 4, C.ink, 0) + E(184, 386, 1.2, 4, C.ink, 0);
+          s += bedFrame(14, 404, 240, 64);
+          s += G('translate(234 300) scale(-.8 .8)', drill(0, 0));
+          s += sarah({ x: 326, y: 408, s: .9, arms: ['point', 'down'], face: 'neutral', look: -4, outfit: 'cargo', hair: 'shoulder', glasses: false, headphones: true });
+          s += sfx(150, 290, 'BZZZT!', { size: 34, rot: -6, fill: '#f2c230' });
+          s += caption(14, 14, 100, 'Step 19.');
+          s += say(214, 56, 236, 'Rail B into panel C. Do NOT drill the tail.', [318, 162], { fs: 18 });
+          s += say(98, 196, 128, 'Supervising.', [168, 372], { thought: true, fs: 18 });
+          return s;
+        })()),
+      () => panel('Step 42. The bed frame is finished, but nobody is in sight. Sarah frowns at her phone, which shows the pet tracker app. The screen reads: Pet Tracker. Tammy is: UNDER SOMETHING. Sarah: Six spare screws: missing. Cat: also missing.',
+        (() => {
+          let s = SCENES.bedroom();
+          s += R(20, 220, 16, 184, '#f3efe6', 3, 2.6) + R(14, 206, 28, 20, '#f3efe6', 4, 2.6);
+          s += bedFrame(20, 404, 200, 104);
+          s += sarah({ x: 300, y: 408, s: .9, arms: ['hold', 'down'], face: 'skeptical', look: -4, outfit: 'cargo', hair: 'shoulder', glasses: false, headphones: true });
+          s += R(272, 292, 18, 30, '#2b2a30', 4, 2);
+          // big phone-screen inset
+          let ph = R(0, 0, 150, 176, '#2b2a30', 18, 3) + R(10, 14, 130, 148, '#f4f7fb', 8, 0);
+          ph += `<text x="75" y="38" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" font-size="13" fill="#3d5f94">PET TRACKER</text>`;
+          ph += P('M75 54 C62 54 56 64 56 72 C56 86 75 102 75 102 C75 102 94 86 94 72 C94 64 88 54 75 54 Z', '#ef5a33', 2) + `<circle cx="75" cy="72" r="6" fill="#fff"/>`;
+          ph += `<text x="75" y="124" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="600" font-size="13" fill="${C.ink}">Tammy is:</text>`;
+          ph += `<text x="75" y="146" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="15" fill="${C.ink}">UNDER SOMETHING</text>`;
+          s += L('M274 296 L214 254', 2.5, C.ink, 'stroke-dasharray="5 5"');
+          s += G('translate(62 110) rotate(-4)', ph);
+          s += caption(14, 14, 108, 'Step 42.');
+          s += say(296, 14, 196, 'Six spare screws: missing. Cat: also missing.', [300, 160], { fs: 18 });
+          return s;
+        })()),
+      () => panel('A low view from under the new bed, with dark slats overhead. Sarah lies cheek-down on the carpet, peeking in sideways from the left. In the shadows, Tammy loafs smugly on top of a little hoard: six screws, an Allen key, a bolt and an orange ball. Sarah: Those screws hold up my BED. Tammy thinks: Supervisor’s fee.',
+        (() => {
+          let s = R(0, 0, 400, 420, '#a9a6ab', 0, 0);
+          const r = rng(9); for (let i = 0; i < 50; i++) s += `<circle cx="${(r() * 400).toFixed(0)}" cy="${(130 + r() * 290).toFixed(0)}" r="1.3" fill="#8e8b91"/>`;
+          s += R(0, 0, 400, 130, '#5d6168', 0, 0) + L('M0 130 L400 130', 3);
+          for (let i = 0; i < 6; i++) s += R(i * 70 - 6, 96, 50, 22, '#f3efe6', 2, 2.2);
+          s += R(0, 130, 400, 290, 'rgba(30,25,40,.25)', 0, 0);
+          s += sarah({ x: -136, y: 318, s: .9, face: 'neutral', look: 0, outfit: 'cargo', hair: 'shoulder', glasses: false, headphones: false }).replace('<g transform="translate(-136 318)', '<g transform="translate(-136 318) rotate(90)');
+          // the hoard
+          s += ball(338, 396, 13);
+          const scr = (x, y, rot) => G(`rotate(${rot} ${x} ${y})`, R(x - 4, y - 18, 8, 28, '#d5dae2', 2, 2) + R(x - 9, y - 23, 18, 7, '#e6eaf0', 3, 2) + L(`M${x - 4} ${y - 8} l8 -3 M${x - 4} ${y} l8 -3`, 1.4));
+          for (const [x, y, rt] of [[196, 392, 70], [226, 404, -30], [320, 404, 100], [348, 360, 20], [170, 384, -60], [276, 410, 80]]) s += scr(x, y, rt);
+          s += L('M120 406 L156 406 L156 378', 9) + L('M120 406 L156 406 L156 378', 5, '#f2c230');
+          s += tammy({ x: 268, y: 384, s: .95, pose: 'loaf', face: 'smug', flip: true });
+          s += say(150, 152, 220, 'Those screws hold up my BED.', [100, 262], { fs: 19 });
+          s += say(310, 214, 150, 'Supervisor’s fee.', [232, 318], { thought: true, fs: 20 });
+          return s;
+        })())
+    ]
+  }
+  ,
+  {
+    no: 11, date: '2026-11-28', title: 'The Long Cat Hypothesis', tag: 'Together', style: 'sheet',
+    panels: [
+      () => panel('Saturday morning by the living-room window, snow on the lawns outside. A sunbeam falls across the window perch, where Tammy lies stretched out asleep. Sarah, in her hoodie, cargo pants and headphones, takes notes. Caption: Saturday, 9:00 AM. Sun: out. Sarah: Subject length: two feet. A normal, reasonable cat.',
+        SCENES.window('day') + windowPerch(140, 254, 250)
+        + tammy({ x: 246, y: 248, s: .7, pose: 'noodle', face: 'sleep' })
+        + sarah({ x: 80, y: 408, s: .82, arms: ['hold', 'write'], hold: 'notebook', face: 'neutral', look: 4, outfit: 'cargo', hair: 'shoulder', glasses: false, headphones: true })
+        + caption(14, 14, 250, 'Saturday, 9:00 AM. Sun: out.', 16)
+        + say(258, 66, 250, 'Subject length: two feet. A normal, reasonable cat.', [100, 186])),
+      () => panel('1:00 PM. The sunbeam is stronger. Tammy is stretched along the whole window perch, now nearly twice as long, eyes blissfully shut. A yellow tape measure runs the full width of the panel beneath her. Sarah, off-panel: Three and a half feet. She’s... growing sideways. Tammy thinks: Solar powered.',
+        SCENES.window('day') + windowPerch(-10, 272, 420)
+        + tammy({ x: 104, y: 266, s: .74, pose: 'noodle', face: 'happy', len: 1.9 })
+        + tapeMeasure(30, 312, 392)
+        + caption(14, 14, 110, '1:00 PM.')
+        + say(270, 40, 230, 'Three and a half feet. She’s... growing sideways.', [404, 170])
+        + say(104, 144, 150, 'Solar powered.', [70, 214], { thought: true })),
+      () => panel('3:00 PM. The sunbeam has slid down onto the floor, and Tammy has followed it: she is stretched so long across the floor that her back legs and tail run out of the panel. Sarah stands behind her, shocked, as her tape measure snaps back. Caption: 3:00 PM. Sarah: FIVE feet?! The tape measure gave up. Sound effect: THWIP!',
+        SCENES.window('floor')
+        + sarah({ x: 300, y: 352, s: .72, arms: ['shrug', 'down'], face: 'surprised', look: -4, outfit: 'cargo', hair: 'shoulder', glasses: false, headphones: true })
+        + tapeMeasure(214, 338, 240)
+        + tammy({ x: 104, y: 396, s: .74, pose: 'noodle', face: 'happy', len: 2.8 })
+        + sfx(168, 316, 'THWIP!', { size: 34, rot: -8, fill: '#f2c230' })
+        + caption(14, 14, 110, '3:00 PM.')
+        + say(148, 60, 236, 'FIVE feet?! The tape measure gave up.', [290, 160])),
+      () => panel('5:00 PM, sunset. The sky outside is purple and orange and a lamp glows. Tammy is curled into a tiny, tight loaf on the window perch. Sarah, deadpan, writes in her notebook. Caption: 5:00 PM. Sunset. Sarah: Retracted to eleven inches. Conclusion: cats are solar-powered. Tammy thinks: Wake me in March.',
+        SCENES.window('eve') + windowPerch(170, 254, 200)
+        + tammy({ x: 272, y: 252, s: .55, pose: 'loaf', face: 'sleep' })
+        + sarah({ x: 86, y: 408, s: .82, arms: ['hold', 'write'], hold: 'notebook', face: 'deadpan', look: 4, outfit: 'cargo', hair: 'shoulder', glasses: false, headphones: true })
+        + caption(14, 14, 190, '5:00 PM. Sunset.', 16)
+        + say(140, 58, 240, 'Retracted to eleven inches. Conclusion: cats are solar-powered.', [100, 186])
+        + say(328, 66, 132, 'Wake me in March.', [296, 214], { thought: true, fs: 18 }))
+    ]
+  }
+  ,
+  {
+    no: 12, date: '2026-11-29', title: 'Forty Feet of Problem', tag: 'Together', style: 'sheet',
+    panels: [
+      () => panel('The Sunday after Thanksgiving in the den. Sarah, in her hoodie, cargo pants and headphones, holds up an enormous tangled ball of holiday string lights. A cardboard box labeled HOLIDAY sits open on the rug. Tammy sits by the fireplace with huge eyes. Caption: Sunday after Thanksgiving. The lights come out of storage. Sarah: Forty feet. One knot. I have solved worse in Algebra II.',
+        SCENES.den() + storageBox(196, 412, 92, 56, 'HOLIDAY')
+        + sarah({ x: 100, y: 405, s: .9, arms: 'hold', face: 'determined', look: 4, outfit: 'cargo', hair: 'shoulder', glasses: false, headphones: true })
+        + lightKnot(100, 298, 44, 4)
+        + tammy({ x: 326, y: 398, s: .86, face: 'wide' })
+        + caption(14, 14, 372, 'Sunday after Thanksgiving. The lights come out of storage.', 16)
+        + say(270, 70, 220, 'Forty feet. One knot. I’ve solved worse in Algebra II.', [138, 160], { fs: 18 })),
+      () => panel('Hour one. Sarah, still holding the knot, has freed exactly one bulb, which dangles on a loose strand down to the rug. Tammy crouches low, pupils enormous, eyes locked on the dangling bulb, rear end wiggling. Caption: Hour 1. Sarah: Progress: one bulb. Do NOT touch the loose end. Tammy thinks: The loose end is the only fun part.',
+        SCENES.den()
+        + sarah({ x: 96, y: 405, s: .9, arms: 'hold', face: 'deadpan', look: 5, outfit: 'cargo', hair: 'shoulder', glasses: false, headphones: true })
+        + lightKnot(96, 298, 44, 7)
+        + lightString([[120, 316], [146, 352], [164, 384]])
+        + tammy({ x: 286, y: 404, s: .9, pose: 'walk', face: 'wide', flip: true })
+        + motion([[364, 300, 380, 290], [368, 318, 388, 318], [364, 336, 380, 346]], 3)
+        + caption(14, 14, 100, 'Hour 1.')
+        + say(118, 58, 210, 'Progress: one bulb. Do NOT touch the loose end.', [96, 166], { fs: 18 })
+        + say(296, 120, 176, 'The loose end is the only fun part.', [286, 248], { thought: true, fs: 17 })),
+      () => panel('Tammy grabs the loose end in her teeth and rockets across the rug. The strand of lights whips out of the knot in one long straight line as the knot spins in Sarah’s hands. Sarah is wide-eyed. Caption: Nine seconds later. Sound effect: ZZZIIIP!',
+        (() => {
+          let s = SCENES.den();
+          s += sarah({ x: 76, y: 405, s: .86, arms: 'hold', face: 'surprised', outfit: 'cargo', hair: 'shoulder', glasses: false, headphones: true });
+          s += lightKnot(76, 302, 34, 11);
+          s += `<g opacity=".7">${L('M30 262 C20 300 40 340 76 346', 3)}${L('M122 342 C132 300 116 262 84 256', 3)}</g>`;
+          const pts = []; for (let i = 0; i <= 9; i++) pts.push([104 + i * 26.4, 318 + i * 2 + (i % 2 ? 5 : -5)]);
+          s += lightString(pts);
+          s += tammy({ x: 300, y: 404, s: .8, pose: 'walk', face: 'happy' });
+          s += motion([[196, 360, 156, 360], [200, 380, 150, 384], [204, 340, 168, 334]], 3);
+          s += caption(14, 14, 196, 'Nine seconds later.', 16);
+          s += sfx(250, 140, 'ZZZIIIP!', { size: 50, rot: -6 });
+          return s;
+        })()),
+      () => panel('Evening in the den. Tammy sits proudly in the middle of the rug, wrapped from paws to ears in the string of lights, all of them glowing, the plug in the wall outlet. Sarah stands to the left with her hands on her hips, deadpan. Sarah: Untangled in nine seconds. Then re-tangled. Around a cat. Tammy thinks: I’m the tree this year.',
+        (() => {
+          let s = SCENES.den() + R(0, 0, 400, 420, '#1b2346', 0, 0, 'opacity=".38"') + outlet(226, 300);
+          s += `<circle cx="290" cy="300" r="120" fill="url(#glow)" opacity=".7"/>`;
+          s += tammy({ x: 290, y: 396, s: .92, face: 'smug' });
+          s += lightString([[226, 300], [222, 360], [244, 394], [270, 398], [306, 396], [330, 378], [318, 352], [282, 350], [252, 336], [262, 312], [298, 318], [328, 302], [334, 278], [332, 252], [320, 232], [302, 220]], { lit: true });
+          s += sarah({ x: 86, y: 405, s: .9, arms: 'hip', face: 'deadpan', look: 5, outfit: 'cargo', hair: 'shoulder', glasses: false, headphones: true });
+          s += say(124, 14, 226, 'Untangled in nine seconds. Then re-tangled. Around a cat.', [96, 152], { fs: 18 });
+          s += say(310, 112, 150, 'I’m the tree this year.', [292, 184], { thought: true, fs: 18 });
           return s;
         })())
     ]
