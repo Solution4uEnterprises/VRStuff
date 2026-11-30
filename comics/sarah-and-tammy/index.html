@@ -202,6 +202,9 @@ footer { margin-top: 40px; color: var(--muted); font-family: var(--hand); font-s
     <radialGradient id="amberIris" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="#f6d27a"/><stop offset=".7" stop-color="#d99a2b"/><stop offset="1" stop-color="#8a5a16"/></radialGradient>
     <radialGradient id="hazelIris" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="#a5845a"/><stop offset=".75" stop-color="#6b4a2f"/><stop offset="1" stop-color="#3e2a1a"/></radialGradient>
     <linearGradient id="hairSheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a2f1f"/><stop offset=".45" stop-color="#7b5238"/><stop offset=".6" stop-color="#5a3a27"/><stop offset="1" stop-color="#3e271a"/></linearGradient>
+    <pattern id="plaid" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#f1ece2"/><rect y="0" width="24" height="9" fill="#2b2d3a" opacity=".85"/><rect x="0" width="9" height="24" fill="#2b2d3a" opacity=".7"/><rect y="14" width="24" height="2" fill="#8a3a2a"/><rect x="14" width="2" height="24" fill="#8a3a2a"/></pattern>
+    <pattern id="knit" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#1f5a4a"/><path d="M0 2 L2 6 L4 2 L6 6 L8 2" fill="none" stroke="#174a3c" stroke-width="1"/></pattern>
+    <pattern id="stripeLav" width="10" height="14" patternUnits="userSpaceOnUse"><rect width="10" height="14" fill="#1c1b20"/><rect y="7" width="10" height="7" fill="#c9b3ec"/></pattern>
     <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="3" seed="1"/><feColorMatrix type="saturate" values="0"/></filter>
   </defs>
 </svg>
@@ -341,30 +344,54 @@ function sarahBrows(f) {
  *  outfit: 'daisy' (tie-dye tee + daisy cardigan + purple pants) | 'hoodie' (maroon "Sorry I'm late" hoodie + maroon flares + red sneakers)
  *          | 'cargo' (same hoodie + khaki cargo pants + socks, for indoors)
  *  hair: 'long' | 'shoulder' (her current cut), glasses: true/false, headphones: true/false */
+/* Extra outfits (all age-appropriate, mostly from the parent's photos). top/sleeve/pants/shoe colours plus optional extras.
+   flannel: plaid flannel + maroon pants + socks (the chalk-outline photo); sweater: oversized forest-green sweater over a cream turtleneck
+   + fingerless gloves + black pants (the reindeer-antlers dinner); cosplay: black hoodie with a battery logo, purple wig, white visor,
+   black leggings, lavender/black striped leg warmers (her Halloween cosplay); winter: puffy blue coat, red scarf, grey beanie, jeans, boots;
+   tee: plain lavender graphic tee + jeans + sneakers. The morning strips may add new entries here (keep them modest and age-appropriate). */
+const OUTFITS = {
+  flannel: { top: 'url(#plaid)', sleeve: '#3a3b48', pants: '#6e1a2e', shoe: 'sock' },
+  sweater: { top: 'url(#knit)', sleeve: '#1f5a4a', collar: '#efe6d6', pants: '#2b2a30', shoe: '#1d1b22', cuff: '#4a3a2e' },
+  cosplay: { top: '#17161b', sleeve: '#17161b', pants: '#17161b', shoe: '#17161b', legwarmers: true, logo: true, wig: '#6a3fd0', visor: true },
+  winter: { top: '#3f6e8c', sleeve: '#3f6e8c', puffy: true, scarf: '#c43b3b', beanie: '#6b6b72', pants: '#3d5f94', shoe: '#5a3a26' },
+  tee: { top: '#b9a6e6', sleeve: '#b9a6e6', shortSleeve: true, pants: '#3d5f94', shoe: 'sneaker', star: true }
+};
 function sarah({ x = 0, y = 0, s = 1, flip = false, arms = 'down', face = 'neutral', legs = 'stand', look = 0, hold = '', backpack = false,
   outfit = 'daisy', hair = 'long', glasses = true, headphones = false } = {}) {
-  const hood = outfit === 'hoodie' || outfit === 'cargo', sleeve = hood ? C.hoodie : C.cardigan;
+  const O = OUTFITS[outfit], hood = outfit === 'hoodie' || outfit === 'cargo', sleeve = O ? O.sleeve : hood ? C.hoodie : C.cardigan;
+  const hairCol = O && O.wig ? O.wig : null;
   const [la, ra] = Array.isArray(arms) ? arms : [arms, arms];
   const legRot = { stand: [0, 0], star: [20, -20], walk: [10, -8] }[legs] || [0, 0];
   const hs = CUR.head || 1, bs = CUR.body || 1, bw = CUR.bodyW || 1, gr = CUR.glassR || 15;
   const headT = `translate(0 ${-158 * bs}) scale(${hs}) translate(0 158)`;
   // back hair (moves with the head)
+  const HC = hairCol || C.hair;
   let g = G(headT, hair === 'shoulder'
-    ? P('M-54 -206 C-58 -272 58 -272 54 -206 C58 -182 62 -160 58 -146 C40 -150 -40 -150 -58 -146 C-62 -160 -58 -182 -54 -206 Z', C.hair) + shade('M38 -230 C56 -196 62 -164 58 -146 L40 -148 C46 -176 46 -204 38 -230 Z')
-    : P('M-54 -206 C-58 -272 58 -272 54 -206 C60 -150 64 -112 50 -92 L-50 -92 C-64 -112 -60 -150 -54 -206 Z', C.hair) + shade('M38 -230 C58 -170 62 -120 50 -92 L34 -92 C44 -140 46 -190 38 -230 Z'));
+    ? P('M-54 -206 C-58 -272 58 -272 54 -206 C58 -182 62 -160 58 -146 C40 -150 -40 -150 -58 -146 C-62 -160 -58 -182 -54 -206 Z', HC) + shade('M38 -230 C56 -196 62 -164 58 -146 L40 -148 C46 -176 46 -204 38 -230 Z')
+    : P('M-54 -206 C-58 -272 58 -272 54 -206 C60 -150 64 -112 50 -92 L-50 -92 C-64 -112 -60 -150 -54 -206 Z', HC) + shade('M38 -230 C58 -170 62 -120 50 -92 L34 -92 C44 -140 46 -190 38 -230 Z'));
   let b = '';
   if (backpack) b += R(-50, -150, 100, 78, '#3f6e8c', 16);
   const leg = (sx, rot) => G(`rotate(${rot} ${18 * sx} -74)`,
-    (outfit === 'hoodie' ? P(`M${6 * sx} -76 L${36 * sx} -76 L${46 * sx} -12 L${2 * sx} -12 Z`, C.flares)
+    (O ? P(`M${6 * sx} -76 L${36 * sx} -76 L${39 * sx} -12 L${7 * sx} -12 Z`, O.pants) + (O.legwarmers ? P(`M${8 * sx} -46 L${38 * sx} -46 L${40 * sx} -12 L${6 * sx} -12 Z`, 'url(#stripeLav)', 2) : '')
+      : outfit === 'hoodie' ? P(`M${6 * sx} -76 L${36 * sx} -76 L${46 * sx} -12 L${2 * sx} -12 Z`, C.flares)
       : outfit === 'cargo' ? P(`M${6 * sx} -76 L${36 * sx} -76 L${38 * sx} -14 L${8 * sx} -14 Z`, C.khaki) + R(sx > 0 ? 30 : -42, -58, 12, 16, C.khaki, 2, 2) + L(`M${8 * sx} -22 L${38 * sx} -22`, 2)
       : P(`M${6 * sx} -76 L${36 * sx} -76 L${40 * sx} -10 L${6 * sx} -10 Z`, C.pants))
     + (sx > 0 ? shade('M24 -76 L36 -76 L40 -10 L29 -10 Z') : '')
-    + (outfit === 'hoodie' ? E(24 * sx, -7, 20, 9, C.sneaker) + L(`M${6 * sx} -2 L${42 * sx} -2`, 4, '#fff') + L(`M${18 * sx} -12 l6 -2 M${20 * sx} -8 l6 -2`, 1.6, '#fff')
+    + (O ? (O.shoe === 'sock' ? E(23 * sx, -6, 17, 8, C.sock) + E(34 * sx, -6, 7, 6, '#b79fd8', 0) : O.shoe === 'sneaker' ? E(24 * sx, -7, 20, 9, '#f4f4f2') + L(`M${6 * sx} -2 L${42 * sx} -2`, 3, '#c9c9cf') : E(24 * sx, -7, 20, 9, O.shoe))
+      : outfit === 'hoodie' ? E(24 * sx, -7, 20, 9, C.sneaker) + L(`M${6 * sx} -2 L${42 * sx} -2`, 4, '#fff') + L(`M${18 * sx} -12 l6 -2 M${20 * sx} -8 l6 -2`, 1.6, '#fff')
       : outfit === 'cargo' ? E(23 * sx, -6, 17, 8, C.sock) + E(34 * sx, -6, 7, 6, '#b79fd8', 0)
       : E(24 * sx, -6, 19, 8, C.shoe)));
   b += leg(-1, legRot[0]) + leg(1, legRot[1]);
   b += R(-9, -168, 18, 16, C.skin, 3, 2.5) + shade('M-9 -168 L9 -168 L9 -158 L-9 -158 Z');
-  if (hood) {
+  if (O) {
+    b += P(O.puffy ? 'M-48 -148 Q-50 -162 -30 -162 L30 -162 Q50 -162 48 -148 L50 -64 L-50 -64 Z' : 'M-42 -147 Q-44 -159 -29 -159 L29 -159 Q44 -159 42 -147 L44 -66 L-44 -66 Z', O.top);
+    if (O.puffy) b += L('M-48 -132 Q0 -126 48 -132 M-49 -112 Q0 -106 49 -112 M-50 -90 Q0 -84 50 -90 M0 -160 L0 -64', 2, 'rgba(0,0,0,.25)');
+    if (O.collar) b += P('M-16 -168 L16 -168 L18 -152 Q0 -146 -18 -152 Z', O.collar, 2) + L('M-14 -162 L14 -162', 1.2, 'rgba(0,0,0,.2)');
+    if (O.logo) b += R(-16, -134, 32, 22, 'none', 2, 0) + L('M-14 -132 L14 -132 L14 -112 L-14 -112 Z M14 -126 L18 -126 L18 -118 L14 -118 M-10 -114 L2 -130', 2, '#f4f4f2') + L('M-20 -138 l6 4 M20 -138 l-6 4 M-20 -106 l6 -4 M20 -106 l-6 -4', 2.4, '#f4f4f2');
+    if (O.star) b += P('M0 -132 L4 -122 L15 -122 L6 -115 L9 -104 L0 -111 L-9 -104 L-6 -115 L-15 -122 L-4 -122 Z', '#fff6c9', 1.6);
+    if (O.scarf) b += P('M-24 -164 Q0 -152 24 -164 L26 -150 Q0 -138 -26 -150 Z', O.scarf, 2.2) + P('M10 -150 L20 -150 L22 -112 L12 -112 Z', O.scarf, 2) + L('M12 -116 L22 -116', 1.4, '#fff');
+    b += shade('M26 -159 L29 -159 Q44 -159 42 -147 L44 -66 L32 -66 Z');
+  } else if (hood) {
     b += P('M-30 -158 C-34 -178 34 -178 30 -158 Z', C.hoodieDk);
     b += P('M-44 -146 Q-46 -160 -30 -160 L30 -160 Q46 -160 44 -146 L46 -60 L-46 -60 Z', C.hoodie);
     b += P('M-26 -92 L26 -92 L32 -64 L-32 -64 Z', C.hoodieDk, 2) + L('M-6 -158 L-7 -138 M6 -158 L7 -138', 2, '#f3e9ea');
@@ -401,14 +428,16 @@ function sarah({ x = 0, y = 0, s = 1, flip = false, arms = 'down', face = 'neutr
     h += P('M-46 -212 C-50 -244 -30 -250 -6 -248 C-26 -240 -38 -226 -40 -204 C-41 -184 -40 -164 -44 -142 L-56 -146 C-54 -170 -52 -192 -46 -212 Z', 'url(#hairSheen)', 1.6)
       + P('M46 -212 C50 -244 30 -250 6 -248 C26 -240 38 -226 40 -204 C41 -184 40 -164 44 -142 L56 -146 C54 -170 52 -192 46 -212 Z', 'url(#hairSheen)', 1.6)
       + L('M1 -250 L3 -246', 1.4, '#e6c2ae');
-  } else h += P('M-47 -214 C-50 -264 50 -264 47 -214 C40 -230 30 -236 20 -229 C12 -241 -2 -241 -8 -231 C-18 -241 -36 -236 -47 -214 Z', C.hair);
+  } else h += P('M-47 -214 C-50 -264 50 -264 47 -214 C40 -230 30 -236 20 -229 C12 -241 -2 -241 -8 -231 C-18 -241 -36 -236 -47 -214 Z', HC);
   h += shade('M14 -238 C30 -252 44 -240 47 -214 C40 -230 30 -236 20 -229 Z');
-  if (!CUR.real) h += P('M-46 -220 C-56 -186 -54 -160 -44 -140 L-37 -142 C-44 -166 -44 -196 -40 -216 Z', C.hair) + P('M46 -220 C56 -186 54 -160 44 -140 L37 -142 C44 -166 44 -196 40 -216 Z', C.hair);
+  if (!CUR.real) h += P('M-46 -220 C-56 -186 -54 -160 -44 -140 L-37 -142 C-44 -166 -44 -196 -40 -216 Z', HC) + P('M46 -220 C56 -186 54 -160 44 -140 L37 -142 C44 -166 44 -196 40 -216 Z', HC);
   if (CUR.real) h += L('M-34 -246 C-44 -226 -48 -200 -46 -168 M-24 -252 C-34 -236 -38 -224 -40 -214 M-8 -256 C-14 -246 -18 -238 -20 -230 M28 -250 C40 -232 48 -204 47 -168 M14 -255 C22 -246 26 -238 28 -230 M38 -244 C46 -228 50 -210 50 -186', 1.1, '#8a5e40')
     + L('M-28 -252 C-40 -232 -46 -210 -46 -190 M20 -254 C34 -238 42 -220 44 -196', .9, '#3a2418');
   if (CUR.strands) h += L('M-30 -250 C-40 -230 -46 -205 -44 -170 M-12 -256 C-20 -240 -24 -236 -26 -232 M30 -248 C42 -230 48 -200 46 -168 M10 -256 C16 -246 18 -240 18 -234', 1.4, C.hairHi);
   if (!CUR.real) h += L('M-20 -252 C-8 -258 10 -258 22 -250', 3, C.hairHi);
   h += sarahBrows(face);
+  if (O && O.visor) h += R(-46, -214, 92, 26, 'rgba(240,244,250,.92)', 6, 2.6) + L('M-40 -206 L40 -206 M-36 -198 L30 -198', 1.4, 'rgba(120,140,170,.6)');
+  if (O && O.beanie) h += P('M-50 -222 C-52 -276 52 -276 50 -222 Z', O.beanie, 2.6) + R(-52, -232, 104, 16, '#55555c', 6, 2.4) + `<circle cx="0" cy="-276" r="9" fill="${O.beanie}" ${INK} stroke-width="2.2"/>`;
   if (headphones) h += L('M-50 -214 C-56 -282 56 -282 50 -214', 13) + L('M-50 -214 C-56 -282 56 -282 50 -214', 7, '#2b2a30')
     + R(-62, -230, 18, 34, '#2b2a30', 8) + R(44, -230, 18, 34, '#2b2a30', 8) + L('M-58 -222 L-58 -204 M58 -222 L58 -204', 2, '#55535c');
   h += soft(0, -210, 50, 54);
